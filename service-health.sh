@@ -4,8 +4,8 @@ HOSTNAME=$(hostname)
 send_tg() {
     curl -s -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" -d chat_id="${CHAT_ID}" -d text="$1" -d parse_mode="HTML" > /dev/null
 }
-for PORT in 8080 8081; do
-    STATUS=$(curl -s -o /dev/null -w "%http_code}" http://127.0.0.1:${PORT})
+for PORT in 80 8081; do
+    �TATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:${PORT})
     if [ "$STATUS" != "200" ]; then
         send_tg "⚠ <b>[${HOSTNAME}]</b> Порт <b>${PORT}</b> не отвечает (код: ${STATUS}). Перезапускаю..."
         cd /home/kirill/ubuntu-homelab && docker compose up -d
