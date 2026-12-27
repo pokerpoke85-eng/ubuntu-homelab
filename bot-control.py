@@ -93,7 +93,7 @@ while True:
             elif t in ("/services", "Службы и SSL"):
                 send_msg("Службы и SSL:\n" + run_cmd('systemctl is-active nginx ssh homelab-bot actions.runner.pokerpoke85-eng-ubuntu-homelab.ubuntu-lab && openssl x509 -enddate -noout -in /etc/nginx/ssl/homelab.crt'))
             elif t in ("/logs", "Логи сервера"):
-                send_msg("Свежие логи:\n" + run_cmd('last -n 5 kirill && echo "--- NGINX ---" && tail -n 5 /var/log/nginx/error.log 2>/dev/null'))
+                send_msg("Свежие логи:\n" + run_cmd('journalctl -u ssh -n 6 --no-pager && echo "--- NGINX ---" && tail -n 5 /var/log/nginx/error.log 2>/dev/null || true || true'))
             elif t in ("/fail2ban", "Защита Fail2ban"):
                 send_msg("Статус Fail2ban:\n" + run_cmd("sudo fail2ban-client status sshd"))
             else:
