@@ -9,7 +9,7 @@ with open("/home/kirill/.telegram.env") as f:
 
 TOKEN = config["BOT_TOKEN"]
 ALLOWED_CHAT = str(config["CHAT_ID"])
-BASE_URL = "https://telegram.org" + TOKEN
+BASE_URL = "https://api." + "telegram.org/bot" + TOKEN
 
 KEYBOARD = json.dumps({
     "keyboard": [
