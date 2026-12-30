@@ -1,3 +1,8 @@
+import datetime
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
 import json, subprocess, time, urllib.parse, urllib.request
 from docx import Document
 
@@ -18,7 +23,7 @@ KEYBOARD = json.dumps({
         ["Контейнеры Docker", "Рестарт Docker"],
         ["Очистка диска", "Службы и SSL"],
         ["Логи сервера", "Защита Fail2ban"],
-        ["Бэкап"]
+        ["Бэкап", "График нагрузки"]
     ],
     "resize_keyboard": True
 })
@@ -46,6 +51,53 @@ def run_cmd(cmd):
         return subprocess.check_output(cmd, shell=True, text=True, stderr=subprocess.STDOUT, timeout=60)
     except Exception as e:
         return "Ошибка: " + str(e)
+
+def send_photo(filepath, caption=""):
+    b = "----WebKitFormBoundary7MA4YWxkTrZu0gW"
+    crlf = chr(13) + chr(10)
+    with open(filepath, "rb") as f:
+        data = f.read()
+    body = (
+        f"--{b}{crlf}Content-Disposition: form-data; name=\"chat_id\"{crlf}{crlf}{ALLOWED_CHAT}{crlf}"
+        f"--{b}{crlf}Content-Disposition: form-data; name=\"caption\"{crlf}{crlf}{caption}{crlf}"
+        f"--{b}{crlf}Content-Disposition: form-data; name=\"photo\"; filename=\"graph.png\"{crlf}"
+        f"Content-Type: image/png{crlf}{crlf}"
+    ).encode() + data + f"{crlf}--{b}--{crlf}".encode()
+    req = urllib.request.Request(BASE_URL + "/sendPhoto", data=body)
+    req.add_header("Content-Type", f"multipart/form-data; boundary={b}")
+    urllib.request.urlopen(req, timeout=20)
+
+def query_prom(expr):
+    t = int(time.time())
+    u = f"http://localhost:9090/api/v1/query_range?query={urllib.parse.quote(expr)}&start={t-21600}&end={t}&step=120"
+    raw = subprocess.check_output(["docker", "exec", "prometheus", "wget", "-qO-", u], timeout=10).decode()
+    r = json.loads(raw).get("data", {}).get("result", [])
+    if not r: return [], []
+    v = r[0].get("values", [])
+    return [datetime.datetime.fromtimestamp(float(x)) for x, _ in v], [float(y) for _, y in v]
+
+def build_graph():
+    ts_t, ys_t = query_prom("avg(node_hwmon_temp_celsius)")
+    ts_m, ys_m = query_prom("(1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100")
+    plt.style.use("dark_background")
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 5.5), sharex=True)
+    if ts_t:
+        ax1.plot(ts_t, ys_t, color="#ff7043", linewidth=2)
+        ax1.fill_between(ts_t, ys_t, alpha=0.15, color="#ff7043")
+    ax1.set_title("CPU Темперетура (°C) - последние 6 часов")
+    ax1.grid(True, alpha=0.25)
+    if ts_m:
+        ax2.plot(ts_m, ys_m, color="#29b6f6", linewidth=2)
+        ax2.fill_between(ts_m, ys_m, alpha=0.15, color="#29b6f6")
+    ax2.set_title("Загрузка RAM (%)")
+    ax2.grid(True, alpha=0.25)
+    ax2.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+    plt.tight_layout()
+    path = "/tmp/homelab_graph.png"
+    plt.savefig(path, dpi=130)
+    plt.close(fig)
+    return path
+
 def build_passport():
     doc = Document()
     doc.add_heading("Паспорт учебного сервера: Ubuntu Homelab (v3.0)", 0)
@@ -79,6 +131,10 @@ while True:
                 send_msg("Собираю актуальный Word-паспорт сервера...")
                 p = build_passport()
                 send_doc(p, "Актуальный паспорт сервера v3.0 со свежими метриками!")
+            elif t in ("/graph", "График нагрузки"):
+                send_msg("Собираю график из Prometheus...")
+                g = build_graph()
+                send_photo(g, "Динамика температуры CPU и RAM за 6 часов")
             elif t in ("/backup", "Бэкап"):
                 send_msg("Запускаю бэкап...")
                 run_cmd("/home/kirill/ubuntu-homelab/backup.sh")
