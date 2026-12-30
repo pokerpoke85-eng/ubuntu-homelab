@@ -23,3 +23,10 @@ groups:
           severity: warning
         annotations:
           summary: "Жабухала оперативная память (> 85%)"
+      - alert: HighCpuTemp
+        expr: node_hwmon_temp_celsius > 82
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Перегрев Mac mini (> 82°C)"

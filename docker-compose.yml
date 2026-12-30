@@ -75,6 +75,19 @@ services:
       - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml
     restart: unless-stopped
 
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    ports:
+      - "3001:3000"
+    environment:
+      - HOMEPAGE_ALLOWED_HOSTS=192.168.1.15,ubuntu-lab,localhost
+    volumes:
+      - ./homepage/config:/app/config
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+
 volumes:
   portainer_data:
   prometheus_data:

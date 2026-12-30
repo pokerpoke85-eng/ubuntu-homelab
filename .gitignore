@@ -2,3 +2,5 @@ actions-runner/
 alertmanager.yml
 .telegram.env
 .telegram.env
+alertmanager.yml
+homepage/config/logs/

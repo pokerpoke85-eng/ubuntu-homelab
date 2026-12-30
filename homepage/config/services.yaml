@@ -1,0 +1,19 @@
+- Infra:
+  - Portainer:
+     icon: portainer.png
+     href: /portainer/
+     description: Docker
+     server: my-docker
+     container: portainer
+  - Grafana:
+     icon: grafana.png
+     href: /grafana/
+     description: Monitoring
+     server: my-docker
+     container: grafana
+  - Prometheus:
+     icon: prometheus.png
+     href: http://192.168.1.15:9090
+     description: Metrics
+     server: my-docker
+     container: prometheus
